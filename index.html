@@ -17,8 +17,8 @@
    PICTURE: 野菜がのぞく買い物袋の小さなイラスト＋カードそのもの
    COLOUR and TYPE: 白地、トマトの赤、葉っぱの緑、たまごの黄色／M PLUS Rounded 1c
    LAYOUT: 1列。上に「新しい買い物」、未完了カード、下に履歴 */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#18191c);--card:light-dark(#fff6ef,#25272b);--ink:light-dark(#2a2420,#f3efe9);--sub:light-dark(#7a6e66,#b0a89f);--red:#ff5a3c;--green:light-dark(#2f9e5e,#4cc27d);--yel:#ffc53d;--line:light-dark(#f0e2d6,#34363b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:#ffffff;--card:#fff6ef;--ink:#2a2420;--sub:#7a6e66;--red:#ff5a3c;--green:#2f9e5e;--yel:#ffc53d;--line:#f0e2d6}
+@media (prefers-color-scheme:dark){:root{--bg:#18191c;--card:#25272b;--ink:#f3efe9;--sub:#b0a89f;--green:#4cc27d;--line:#34363b}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:560px;margin:0 auto;padding:max(env(safe-area-inset-top),14px) 16px calc(env(safe-area-inset-bottom) + 40px)}
@@ -83,7 +83,18 @@ textarea{min-height:240px;line-height:1.7;resize:vertical}
 <script>{
 const LS='kaimono-state';
 let S={cards:[]};
-try{const l=JSON.parse(localStorage.getItem(LS)||'null');if(l&&Array.isArray(l.cards))S=l}catch(e){}
+// 保存データ・バックアップの形を確かめ、使える形にそろえる。崩れていれば null
+function clean(n){
+  if(!n||typeof n!=='object'||!Array.isArray(n.cards))return null;
+  const ok=v=>typeof v==='number'&&isFinite(v);
+  const cards=[];
+  for(const c of n.cards){
+    if(!c||typeof c!=='object'||typeof c.id!=='string'||!c.id||typeof c.title!=='string'||!Array.isArray(c.items)||!c.items.every(i=>typeof i==='string')||!ok(c.created)||!(c.done===null||c.done===undefined||ok(c.done))||!(c.store===undefined||typeof c.store==='string'))return null;
+    cards.push({id:c.id,title:c.title,store:c.store||'',items:c.items.slice(),created:c.created,done:ok(c.done)?c.done:null});
+  }
+  return {cards,updated:ok(n.updated)?n.updated:0};
+}
+try{const l=clean(JSON.parse(localStorage.getItem(LS)||'null'));if(l)S=l}catch(e){}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
@@ -126,12 +137,22 @@ function openEdit(id,copyFrom){
   };
   if(!c)setTimeout(()=>$('fi').focus(),50);
 }
-let armed=null;
+let armed=null,pending=null;
+function disarm(){if(armed){armed.classList.remove('warn');armed.textContent=armed.dataset.label;armed=null}}
+function resetLoad(){pending=null;$('ld').classList.remove('warn');$('ld').textContent='読み込む'}
+$('rs').addEventListener('input',()=>{if(pending!==null){resetLoad();$('bkmsg').textContent=''}});
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if(armed&&b!==armed)disarm();
+  if(pending!==null&&b.id!=='ld')resetLoad();
   if(b.id==='new')return openEdit(null);
   if(b.id==='cp'){const t=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('bkmsg').textContent='コピーしました。メモ帳などに貼っておいてください。',()=>{$('rs').value=t;$('bkmsg').textContent='自動でコピーできなかったので、下の欄に出しました。全選択してコピーしてください。'});return}
-  if(b.id==='ld'){try{const n=JSON.parse($('rs').value);if(!n||!Array.isArray(n.cards))throw 0;S=n;save();$('rs').value='';$('bkmsg').textContent='読み込みました（'+n.cards.length+'件）。'}catch(e){$('bkmsg').textContent='読み込めませんでした。コピーしたデータをそのまま貼り付けてください。'}return}
+  if(b.id==='ld'){
+    const v=$('rs').value;let n=null;
+    try{n=clean(JSON.parse(v))}catch(e){}
+    if(!n){resetLoad();$('bkmsg').textContent='読み込めませんでした。コピーしたデータをそのまま貼り付けてください。';return}
+    if(pending!==v){pending=v;b.classList.add('warn');b.textContent='置き換えて読み込む';$('bkmsg').textContent='今のカード'+S.cards.length+'件が、バックアップの'+n.cards.length+'件に置き換わります。よければもう一度押してください。';return}
+    S=n;save();$('rs').value='';resetLoad();$('bkmsg').textContent='読み込みました（'+n.cards.length+'件）。';return}
   if(d.open)return openView(d.open);
   if('close' in d){b.closest('.sheet').classList.remove('on');return}
   if(d.edit){$('view').classList.remove('on');return openEdit(d.edit)}
@@ -139,7 +160,7 @@ document.addEventListener('click',ev=>{
   if(d.again){const c=S.cards.find(x=>x.id===d.again);if(c)openEdit(null,c);return}
   if(d.undo){const c=S.cards.find(x=>x.id===d.undo);if(c){c.done=null;save()}return}
   if(d.del){
-    if(armed!==b){armed=b;b.classList.add('warn');b.textContent='もう一度押すと削除';return}
+    if(armed!==b){armed=b;b.dataset.label=b.textContent;b.classList.add('warn');b.textContent='もう一度押すと削除';return}
     S.cards=S.cards.filter(x=>x.id!==d.del);armed=null;
     document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));save();
   }
