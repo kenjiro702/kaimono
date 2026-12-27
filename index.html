@@ -65,6 +65,8 @@ h2{font-size:17px;margin:28px 0 10px;color:var(--sub)}
 .done button{display:block;width:100%;max-width:528px;margin:0 auto;min-height:60px;font-size:19px;background:var(--green);color:#fff;box-shadow:0 4px 0 #1f7a45}
 label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
 input,textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=date]{display:block;min-height:52px;text-align:left;-webkit-appearance:none;appearance:none}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
 textarea{min-height:240px;line-height:1.7;resize:vertical}
 .hint{font-size:13px;color:var(--sub);margin-top:4px}
 .save{background:var(--red);color:#fff}
@@ -94,6 +96,11 @@ textarea{min-height:240px;line-height:1.7;resize:vertical}
 <div class="sheet" id="view"></div><div class="sheet" id="edit"></div>
 <script>{
 const LS='kaimono-state';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const isYmd=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v+'T00:00:00'));
+// タイトルは日付から作る：「12/28（月）の買い物」
+const titleOf=c=>{const d=new Date(c.date+'T00:00:00');return (d.getMonth()+1)+'/'+d.getDate()+'（'+'日月火水木金土'[d.getDay()]+'）の買い物'};
 let S={cards:[],cats:{}};
 // 分類：野菜・果物、肉、魚、その他。辞書の単語が品目名に含まれるかで決め、複数当たれば長い単語を優先する
 const CATS={veg:'野菜・果物',meat:'肉',fish:'魚',other:'その他'};
@@ -122,7 +129,8 @@ function clean(n){
   const cards=[];
   for(const c of n.cards){
     if(!c||typeof c!=='object'||typeof c.id!=='string'||!c.id||typeof c.title!=='string'||!Array.isArray(c.items)||!c.items.every(i=>typeof i==='string')||!ok(c.created)||!(c.done===null||c.done===undefined||ok(c.done))||!(c.store===undefined||typeof c.store==='string'))return null;
-    cards.push({id:c.id,title:c.title,store:c.store||'',items:c.items.slice(),created:c.created,done:ok(c.done)?c.done:null});
+    if(!(c.date===undefined||isYmd(c.date)))return null;
+    const card={id:c.id,date:c.date||ymd(c.created),store:c.store||'',items:c.items.slice(),created:c.created,done:ok(c.done)?c.done:null};card.title=titleOf(card);cards.push(card);
   }
   const cats={};
   if(n.cats&&typeof n.cats==='object'&&!Array.isArray(n.cats))for(const k of Object.keys(n.cats))if(CATS[n.cats[k]])cats[k]=n.cats[k];
@@ -141,10 +149,10 @@ function save(){
 }
 function preview(c){return c.items.length?c.items.join('、'):'品目はまだありません'}
 function render(){
-  const act=S.cards.filter(c=>!c.done).sort((a,b)=>b.created-a.created);
+  const act=S.cards.filter(c=>!c.done).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:b.created-a.created);
   const his=S.cards.filter(c=>c.done).sort((a,b)=>b.done-a.done).slice(0,30);
-  $('act').innerHTML=act.length?act.map(c=>'<button class="card" data-open="'+esc(c.id)+'"><div class="t">'+esc(c.title)+'<span class="badge">'+c.items.length+'品</span></div>'+(c.store?'<div class="s">'+esc(c.store)+'</div>':'')+'<div class="pv">'+esc(preview(c))+'</div></button>').join(''):'<div class="empty">予定している買い物はありません。<br>「新しい買い物」から作れます。</div>';
-  $('his').innerHTML=his.length?his.map(c=>'<div class="card"><div class="t" style="font-size:17px">'+esc(c.title)+'</div><div class="s">'+md(c.done)+' に完了'+(c.store?'・'+esc(c.store):'')+'・'+c.items.length+'品</div><div class="pv">'+esc(preview(c))+'</div><div class="row"><button class="ghost" data-again="'+esc(c.id)+'">もう一度使う</button><button class="ghost" data-undo="'+esc(c.id)+'">未完了に戻す</button><button class="ghost" data-del="'+esc(c.id)+'">削除</button></div></div>').join(''):'<div class="empty">完了した買い物はここに残ります。</div>';
+  $('act').innerHTML=act.length?act.map(c=>'<button class="card" data-open="'+esc(c.id)+'"><div class="t">'+esc(titleOf(c))+'<span class="badge">'+c.items.length+'品</span></div>'+(c.store?'<div class="s">'+esc(c.store)+'</div>':'')+'<div class="pv">'+esc(preview(c))+'</div></button>').join(''):'<div class="empty">予定している買い物はありません。<br>「新しい買い物」から作れます。</div>';
+  $('his').innerHTML=his.length?his.map(c=>'<div class="card"><div class="t" style="font-size:17px">'+esc(titleOf(c))+'</div><div class="s">'+md(c.done)+' に完了'+(c.store?'・'+esc(c.store):'')+'・'+c.items.length+'品</div><div class="pv">'+esc(preview(c))+'</div><div class="row"><button class="ghost" data-again="'+esc(c.id)+'">もう一度使う</button><button class="ghost" data-undo="'+esc(c.id)+'">未完了に戻す</button><button class="ghost" data-del="'+esc(c.id)+'">削除</button></div></div>').join(''):'<div class="empty">完了した買い物はここに残ります。</div>';
   $('st').textContent=act.length?'これから '+act.length+' 件':'';
 }
 let picking=-1;
@@ -158,23 +166,24 @@ function openView(id,keep){
     body='<div class="hint2">品目をタップすると分類を変えられます</div>'+ORDER.filter(k=>groups[k]).map(k=>'<section class="grp cat-'+k+'"><div class="sec"><b>'+CATS[k]+'</b>'+groups[k].length+'品</div><ul class="items cat-'+k+'">'+groups[k].map(i=>'<li><button class="it" data-pick="'+i+'">'+esc(c.items[i])+'</button>'+(picking===i?'<div class="pick">'+ORDER.map(o=>'<button class="'+(o===k?'cur':'')+'" data-setcat="'+o+'" data-idx="'+i+'">'+CATS[o]+'</button>').join('')+'</div>':'')+'</li>').join('')+'</ul></section>').join('');
   }else body='<div class="empty" style="margin-top:16px">品目がありません。「編集」から追加できます。</div>';
   v.dataset.card=c.id;
-  v.innerHTML='<div class="wrap"><div class="top"><button class="ghost" data-close>← 戻る</button><button class="ghost" data-edit="'+esc(c.id)+'">編集</button></div><h1>'+esc(c.title)+'</h1>'+(c.store?'<div class="st">'+esc(c.store)+'</div>':'')+body+'</div><div class="done"><button data-fin="'+esc(c.id)+'">買い物おわり</button></div>';
+  v.innerHTML='<div class="wrap"><div class="top"><button class="ghost" data-close>← 戻る</button><button class="ghost" data-edit="'+esc(c.id)+'">編集</button></div><h1>'+esc(titleOf(c))+'</h1>'+(c.store?'<div class="st">'+esc(c.store)+'</div>':'')+body+'</div><div class="done"><button data-fin="'+esc(c.id)+'">買い物おわり</button></div>';
   v.classList.add('on');v.scrollTop=keep?top:0;
 }
 function openEdit(id,copyFrom){
   const c=id?S.cards.find(x=>x.id===id):null;
   const base=c||copyFrom;
   const e=$('edit');
-  e.innerHTML='<form class="wrap" id="f"><div class="top"><button type="button" class="ghost" data-close>キャンセル</button><button type="submit" class="save">保存</button></div><h1>'+(c?'買い物を編集':'新しい買い物')+'</h1><label for="ft">タイトル</label><input id="ft" value="'+esc(c?c.title:md(Date.now())+' の買い物')+'"><label for="fs">お店（なくてもOK）</label><input id="fs" placeholder="例：スーパー、ドラッグストア" value="'+esc(base?base.store||'':'')+'"><label for="fi">買うもの</label><textarea id="fi" placeholder="1行に1つずつ書きます&#10;牛乳&#10;たまご&#10;キャベツ">'+esc(base?base.items.join('\n'):'')+'</textarea><div class="hint">1行に1品。空の行は無視されます。</div>'+(c?'<div class="row" style="margin-top:28px"><button type="button" class="ghost" data-del="'+esc(c.id)+'">この買い物を削除</button></div>':'')+'</form>';
+  e.innerHTML='<form class="wrap" id="f"><div class="top"><button type="button" class="ghost" data-close>キャンセル</button><button type="submit" class="save">保存</button></div><h1>'+(c?'買い物を編集':'新しい買い物')+'</h1><label for="fd">日付</label><input id="fd" type="date" value="'+esc(c?c.date:ymd(Date.now()))+'"><label for="fs">お店（なくてもOK）</label><input id="fs" placeholder="例：スーパー、ドラッグストア" value="'+esc(base?base.store||'':'')+'"><label for="fi">買うもの</label><textarea id="fi" placeholder="1行に1つずつ書きます&#10;牛乳&#10;たまご&#10;キャベツ">'+esc(base?base.items.join('\n'):'')+'</textarea><div class="hint">1行に1品。空の行は無視されます。</div>'+(c?'<div class="row" style="margin-top:28px"><button type="button" class="ghost" data-del="'+esc(c.id)+'">この買い物を削除</button></div>':'')+'</form>';
   e.classList.add('on');e.scrollTop=0;
   $('f').onsubmit=ev=>{
     ev.preventDefault();
     const items=$('fi').value.split(/\n/).map(s=>s.trim()).filter(Boolean);
-    const title=$('ft').value.trim()||md(Date.now())+' の買い物';
+    const date=isYmd($('fd').value)?$('fd').value:ymd(Date.now());
     const store=$('fs').value.trim();
     let tgt=c;
-    if(tgt){tgt.title=title;tgt.store=store;tgt.items=items}
-    else{tgt={id:uid(),title,store,items,created:Date.now(),done:null};S.cards.push(tgt)}
+    if(tgt){tgt.date=date;tgt.store=store;tgt.items=items}
+    else{tgt={id:uid(),date,store,items,created:Date.now(),done:null};S.cards.push(tgt)}
+    tgt.title=titleOf(tgt);
     e.classList.remove('on');save();openView(tgt.id);
   };
   if(!c)setTimeout(()=>$('fi').focus(),50);
