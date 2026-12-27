@@ -29,6 +29,7 @@ h1{font-size:28px;line-height:1.1;margin:0;font-weight:800}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:700}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .new{width:100%;min-height:56px;background:var(--red);color:#fff;font-size:18px;box-shadow:0 4px 0 #d8401f}
+.new:disabled{opacity:.4;box-shadow:none}
 .new:active{transform:translateY(2px);box-shadow:0 2px 0 #d8401f}
 h2{font-size:17px;margin:28px 0 10px;color:var(--sub)}
 .list{display:grid;gap:12px}
@@ -72,6 +73,9 @@ textarea{min-height:240px;line-height:1.7;resize:vertical}
 .save{background:var(--red);color:#fff}
 .note{font-size:13px;background:var(--yel);color:#3a2a00;border-radius:12px;padding:8px 12px;margin-top:10px;display:none}
 .note.on{display:block}
+.broken{display:none;font-size:14px;line-height:1.6;background:#ffe3dc;color:#5a1a0c;border:2px solid var(--red);border-radius:14px;padding:12px 14px;margin-top:12px}
+.broken.on{display:block}
+.broken .ghost{color:#5a1a0c;border-color:#f0b4a6;background:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .bk{margin-top:36px;border-top:2px dotted var(--line);padding-top:6px}
 .bk summary{cursor:pointer;color:var(--sub);font-weight:700;font-size:14px;min-height:44px;display:flex;align-items:center}
@@ -83,6 +87,7 @@ textarea{min-height:240px;line-height:1.7;resize:vertical}
 <header><svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="58" rx="20" ry="3" fill="#000" opacity=".08"/><path d="M22 22c2-10 6-14 4-18" stroke="#2f9e5e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 6c4-3 8-2 9 1-4 2-7 2-9-1z" fill="#4cc27d"/><circle cx="40" cy="20" r="8" fill="#ff5a3c"/><path d="M38 12l2 3 3-3" stroke="#2f9e5e" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="12" y="22" width="40" height="34" rx="8" fill="#ffc53d"/><rect x="12" y="22" width="40" height="8" rx="4" fill="#f0a91f"/><path d="M24 26v-5a8 8 0 0116 0v5" stroke="#d88a10" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="26" cy="41" r="2" fill="#3a2a00"/><circle cx="38" cy="41" r="2" fill="#3a2a00"/><path d="M29 46q3 3 6 0" stroke="#3a2a00" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="22" cy="45" r="2.5" fill="#ff8a70" opacity=".6"/><circle cx="42" cy="45" r="2.5" fill="#ff8a70" opacity=".6"/></svg><div><h1>買い物リスト</h1><div class="st" id="st"></div></div></header>
 <button class="new" id="new">＋ 新しい買い物</button>
 <div class="note" id="note">保存できませんでした。プライベートブラウズを使っていないか確認してください。</div>
+<div class="broken" id="broken"><b>保存データを読み込めませんでした。</b>データを守るため、このままでは保存しないようにしています（元のデータは消えていません）。下のボタンで元のデータを表示できるので、コピーしてClaudeに送ってください。<div class="row"><button class="ghost" id="showraw">元のデータを表示</button></div></div>
 <h2>これから行く</h2><div class="list" id="act"></div>
 <h2>おわった買い物</h2><div class="list hist" id="his"></div>
 <details class="bk"><summary>バックアップ</summary>
@@ -136,13 +141,15 @@ function clean(n){
   if(n.cats&&typeof n.cats==='object'&&!Array.isArray(n.cats))for(const k of Object.keys(n.cats))if(CATS[n.cats[k]])cats[k]=n.cats[k];
   return {cards,cats,updated:ok(n.updated)?n.updated:0};
 }
-try{const l=clean(JSON.parse(localStorage.getItem(LS)||'null'));if(l)S=l}catch(e){}
+// 保存データが読めなかったときの元データ。null なら正常
+let broken=null;
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const md=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function save(){
+  if(broken!==null){render();$('broken').classList.add('on');return}
   S.updated=Date.now();
   try{localStorage.setItem(LS,JSON.stringify(S));$('note').classList.remove('on')}catch(e){$('note').classList.add('on')}
   render();
@@ -197,13 +204,15 @@ document.addEventListener('click',ev=>{
   if(armed&&b!==armed)disarm();
   if(pending!==null&&b.id!=='ld')resetLoad();
   if(b.id==='new')return openEdit(null);
+  if(b.id==='showraw'){$('rs').value=broken||'';document.querySelector('.bk').open=true;$('bkmsg').textContent='これが元のデータです。全選択してコピーし、Claudeに送ってください。ここで「読み込む」は押さないでください。';$('rs').scrollIntoView({block:'center'});return}
   if(b.id==='cp'){const t=JSON.stringify(S);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('bkmsg').textContent='コピーしました。メモ帳などに貼っておいてください。',()=>{$('rs').value=t;$('bkmsg').textContent='自動でコピーできなかったので、下の欄に出しました。全選択してコピーしてください。'});return}
   if(b.id==='ld'){
     const v=$('rs').value;let n=null;
     try{n=clean(JSON.parse(v))}catch(e){}
     if(!n){resetLoad();$('bkmsg').textContent='読み込めませんでした。コピーしたデータをそのまま貼り付けてください。';return}
     if(pending!==v){pending=v;b.classList.add('warn');b.textContent='置き換えて読み込む';$('bkmsg').textContent='今のカード'+S.cards.length+'件が、バックアップの'+n.cards.length+'件に置き換わります。よければもう一度押してください。';return}
-    S=n;save();$('rs').value='';resetLoad();$('bkmsg').textContent='読み込みました（'+n.cards.length+'件）。';return}
+    // バックアップを読み込むのは本人の判断なので、読めなかった状態を解除して保存する（元データは別名で残してある）
+    broken=null;$('broken').classList.remove('on');$('new').disabled=false;S=n;save();$('rs').value='';resetLoad();$('bkmsg').textContent='読み込みました（'+n.cards.length+'件）。';return}
   if(d.open)return openView(d.open);
   if(d.pick!==undefined){const i=+d.pick;picking=picking===i?-1:i;return openView($('view').dataset.card,true)}
   if(d.setcat){const c=S.cards.find(x=>x.id===$('view').dataset.card);if(c&&CATS[d.setcat]){S.cats[itemKey(c.items[+d.idx])]=d.setcat;picking=-1;save();openView(c.id,true)}return}
@@ -218,6 +227,21 @@ document.addEventListener('click',ev=>{
     document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));save();
   }
 });
+// 起動時の読み込み。全部の部品の定義より後に置く（順番による失敗を防ぐ）
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(LS)}catch(e){return}
+  if(raw===null)return;
+  let l=null;
+  try{l=clean(JSON.parse(raw))}catch(e){}
+  if(l){S=l;return}
+  // 読めなかった：元データを別の名前でも残し、保存を止めて知らせる
+  broken=raw;
+  try{if(!Object.keys(localStorage).some(k=>k.startsWith(LS+'-broken-')&&localStorage.getItem(k)===raw))localStorage.setItem(LS+'-broken-'+Date.now(),raw)}catch(e){}
+  $('broken').classList.add('on');
+  $('new').disabled=true;
+}
+load();
 render();
 }</script>
 </body></html>
