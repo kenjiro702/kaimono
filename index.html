@@ -48,8 +48,16 @@ h2{font-size:17px;margin:28px 0 10px;color:var(--sub)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 10px}
 .items{list-style:none;padding:0;margin:8px 0 0}
 #view h1{font-size:22px}
-.items li{font-size:16px;font-weight:700;padding:11px 4px 11px 24px;border-bottom:2px dotted var(--line);position:relative;overflow-wrap:anywhere}
-.items li::before{content:"";position:absolute;left:4px;top:19px;width:9px;height:9px;border-radius:50%;background:var(--green)}
+.items li{border-bottom:2px dotted var(--line);position:relative}
+.items li::before{content:"";position:absolute;left:4px;top:19px;width:9px;height:9px;border-radius:50%;background:var(--dot,var(--green));pointer-events:none}
+.it{display:block;width:100%;min-height:44px;background:none;color:var(--ink);text-align:left;font-size:16px;font-weight:700;line-height:1.55;padding:11px 4px 11px 24px;border-radius:0;overflow-wrap:anywhere}
+.sec{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--sub);margin:22px 0 0}
+.sec b{color:var(--ink)}
+.cat-veg{--dot:var(--green)}.cat-meat{--dot:var(--red)}.cat-fish{--dot:#3d8bd9}.cat-other{--dot:#a99f96}
+.pick{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 12px 24px}
+.pick button{min-height:40px;font-size:14px;padding:0 12px;background:transparent;border:2px solid var(--line);color:var(--ink)}
+.pick button.cur{background:var(--yel);border-color:var(--yel);color:#3a2a00}
+.hint2{font-size:13px;color:var(--sub);margin-top:4px}
 .done{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 30%)}
 .done button{display:block;width:100%;max-width:528px;margin:0 auto;min-height:60px;font-size:19px;background:var(--green);color:#fff;box-shadow:0 4px 0 #1f7a45}
 label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
@@ -83,7 +91,27 @@ textarea{min-height:240px;line-height:1.7;resize:vertical}
 <div class="sheet" id="view"></div><div class="sheet" id="edit"></div>
 <script>{
 const LS='kaimono-state';
-let S={cards:[]};
+let S={cards:[],cats:{}};
+// 分類：野菜・肉・魚・その他。辞書の単語が品目名に含まれるかで決め、複数当たれば長い単語を優先する
+const CATS={veg:'野菜',meat:'肉',fish:'魚',other:'その他'};
+const ORDER=['veg','meat','fish','other'];
+const DICT={
+  veg:'きゃべつ れたす はくさい 白菜 ほうれんそう ほうれん草 こまつな 小松菜 みずな 水菜 しゅんぎく 春菊 ちんげんさい 青梗菜 にら ねぎ 葱 たまねぎ 玉ねぎ 玉葱 にんじん 人参 じゃがいも さつまいも さといも 里芋 ながいも 長芋 やまいも 山芋 だいこん 大根 かぶ ごぼう れんこん 蓮根 たけのこ 筍 とまと きゅうり 胡瓜 なす 茄子 ぴーまん ぱぷりか ししとう おくら ぶろっこりー かりふらわー あすぱら せろり もやし かぼちゃ ずっきーに ごーや とうもろこし えだまめ 枝豆 いんげん そらまめ さやえんどう とうみょう 豆苗 かいわれ ぱせり ばじる しそ 大葉 みょうが しょうが 生姜 にんにく きのこ しいたけ 椎茸 しめじ えのき まいたけ 舞茸 えりんぎ まっしゅるーむ なめこ あぼかど 野菜 さらだ べびーりーふ るっこら くれそん みつば 三つ葉 ぱくちー',
+  meat:'肉 豚 牛 鶏 ささみ 手羽 てば ればー はむ べーこん そーせーじ うぃんなー ちゃーしゅー さらみ すてーき はんばーぐ からあげ 唐揚げ ろーす かるび ほるもん らむ まとん ちきん ぽーく びーふ',
+  fish:'魚 さかな 鮭 さけ さーもん まぐろ 鮪 かつお 鰹 ぶり 鰤 さば 鯖 あじ 鯵 いわし 鰯 さんま 秋刀魚 たら 鱈 鯛 かれい ほっけ ししゃも うなぎ 鰻 えび 海老 いか 烏賊 たこ 蛸 ほたて 帆立 牡蠣 あさり しじみ はまぐり 貝 かに 蟹 うに いくら たらこ めんたいこ 明太子 しらす ちりめん つな 刺身 さしみ 切り身 ちくわ かまぼこ はんぺん 干物',
+  other:'牛乳 ぎゅうにゅう 豆乳 じゅーす けちゃっぷ そーす どれっしんぐ 素 すーぷ だし すいか ふりかけ 酒 たこやき あじつけ'
+};
+const WORDS=[];for(const k of ORDER)for(const w of DICT[k].split(' '))WORDS.push([w,k]);
+WORDS.sort((a,b)=>b[0].length-a[0].length);
+const norm=t=>String(t).normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const itemKey=t=>norm(t).replace(/[0-9.]+\s*(kg|g|ml|cc|l|個|本|パック|枚|袋|玉|束|株|切れ|缶|箱|尾|匹)?/g,'').replace(/[\s　]+/g,'');
+function catOf(t){
+  const k=itemKey(t);
+  if(S.cats&&CATS[S.cats[k]])return S.cats[k];
+  const n=norm(t);
+  for(const [w,c] of WORDS)if(n.includes(w))return c;
+  return 'other';
+}
 // 保存データ・バックアップの形を確かめ、使える形にそろえる。崩れていれば null
 function clean(n){
   if(!n||typeof n!=='object'||!Array.isArray(n.cards))return null;
@@ -93,7 +121,9 @@ function clean(n){
     if(!c||typeof c!=='object'||typeof c.id!=='string'||!c.id||typeof c.title!=='string'||!Array.isArray(c.items)||!c.items.every(i=>typeof i==='string')||!ok(c.created)||!(c.done===null||c.done===undefined||ok(c.done))||!(c.store===undefined||typeof c.store==='string'))return null;
     cards.push({id:c.id,title:c.title,store:c.store||'',items:c.items.slice(),created:c.created,done:ok(c.done)?c.done:null});
   }
-  return {cards,updated:ok(n.updated)?n.updated:0};
+  const cats={};
+  if(n.cats&&typeof n.cats==='object'&&!Array.isArray(n.cats))for(const k of Object.keys(n.cats))if(CATS[n.cats[k]])cats[k]=n.cats[k];
+  return {cards,cats,updated:ok(n.updated)?n.updated:0};
 }
 try{const l=clean(JSON.parse(localStorage.getItem(LS)||'null'));if(l)S=l}catch(e){}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -114,11 +144,19 @@ function render(){
   $('his').innerHTML=his.length?his.map(c=>'<div class="card"><div class="t" style="font-size:17px">'+esc(c.title)+'</div><div class="s">'+md(c.done)+' に完了'+(c.store?'・'+esc(c.store):'')+'・'+c.items.length+'品</div><div class="pv">'+esc(preview(c))+'</div><div class="row"><button class="ghost" data-again="'+esc(c.id)+'">もう一度使う</button><button class="ghost" data-undo="'+esc(c.id)+'">未完了に戻す</button><button class="ghost" data-del="'+esc(c.id)+'">削除</button></div></div>').join(''):'<div class="empty">完了した買い物はここに残ります。</div>';
   $('st').textContent=act.length?'これから '+act.length+' 件':'';
 }
-function openView(id){
+let picking=-1;
+function openView(id,keep){
   const c=S.cards.find(x=>x.id===id);if(!c)return;
-  const v=$('view');
-  v.innerHTML='<div class="wrap"><div class="top"><button class="ghost" data-close>← 戻る</button><button class="ghost" data-edit="'+esc(c.id)+'">編集</button></div><h1>'+esc(c.title)+'</h1>'+(c.store?'<div class="st">'+esc(c.store)+'</div>':'')+(c.items.length?'<ul class="items">'+c.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>':'<div class="empty" style="margin-top:16px">品目がありません。「編集」から追加できます。</div>')+'</div><div class="done"><button data-fin="'+esc(c.id)+'">買い物おわり</button></div>';
-  v.classList.add('on');v.scrollTop=0;
+  const v=$('view');const top=v.scrollTop;
+  if(!keep)picking=-1;
+  let body='';
+  if(c.items.length){
+    const groups={};c.items.forEach((t,i)=>{const k=catOf(t);(groups[k]=groups[k]||[]).push(i)});
+    body='<div class="hint2">品目をタップすると分類を変えられます</div>'+ORDER.filter(k=>groups[k]).map(k=>'<div class="sec cat-'+k+'"><b>'+CATS[k]+'</b>'+groups[k].length+'品</div><ul class="items cat-'+k+'">'+groups[k].map(i=>'<li><button class="it" data-pick="'+i+'">'+esc(c.items[i])+'</button>'+(picking===i?'<div class="pick">'+ORDER.map(o=>'<button class="'+(o===k?'cur':'')+'" data-setcat="'+o+'" data-idx="'+i+'">'+CATS[o]+'</button>').join('')+'</div>':'')+'</li>').join('')+'</ul>').join('');
+  }else body='<div class="empty" style="margin-top:16px">品目がありません。「編集」から追加できます。</div>';
+  v.dataset.card=c.id;
+  v.innerHTML='<div class="wrap"><div class="top"><button class="ghost" data-close>← 戻る</button><button class="ghost" data-edit="'+esc(c.id)+'">編集</button></div><h1>'+esc(c.title)+'</h1>'+(c.store?'<div class="st">'+esc(c.store)+'</div>':'')+body+'</div><div class="done"><button data-fin="'+esc(c.id)+'">買い物おわり</button></div>';
+  v.classList.add('on');v.scrollTop=keep?top:0;
 }
 function openEdit(id,copyFrom){
   const c=id?S.cards.find(x=>x.id===id):null;
@@ -155,6 +193,8 @@ document.addEventListener('click',ev=>{
     if(pending!==v){pending=v;b.classList.add('warn');b.textContent='置き換えて読み込む';$('bkmsg').textContent='今のカード'+S.cards.length+'件が、バックアップの'+n.cards.length+'件に置き換わります。よければもう一度押してください。';return}
     S=n;save();$('rs').value='';resetLoad();$('bkmsg').textContent='読み込みました（'+n.cards.length+'件）。';return}
   if(d.open)return openView(d.open);
+  if(d.pick!==undefined){const i=+d.pick;picking=picking===i?-1:i;return openView($('view').dataset.card,true)}
+  if(d.setcat){const c=S.cards.find(x=>x.id===$('view').dataset.card);if(c&&CATS[d.setcat]){S.cats[itemKey(c.items[+d.idx])]=d.setcat;picking=-1;save();openView(c.id,true)}return}
   if('close' in d){b.closest('.sheet').classList.remove('on');return}
   if(d.edit){$('view').classList.remove('on');return openEdit(d.edit)}
   if(d.fin){const c=S.cards.find(x=>x.id===d.fin);if(c){c.done=Date.now();$('view').classList.remove('on');save()}return}
