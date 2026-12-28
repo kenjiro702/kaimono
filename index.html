@@ -243,5 +243,7 @@ function load(){
 }
 load();
 render();
+// オフライン対応（電波がなくても開けるようにする）
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 }</script>
 </body></html>
