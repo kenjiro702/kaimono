@@ -7,99 +7,129 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="買い物">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f5f6f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0e10" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-512.png">
 <link rel="manifest" href="manifest.json">
 <style>
-/* VOICE: やさしく明るい、毎日使う道具
-   IDEA: 冷蔵庫に貼るメモカード
-   PICTURE: 野菜がのぞく買い物袋の小さなイラスト＋カードそのもの
-   COLOUR and TYPE: 白地、トマトの赤、葉っぱの緑、たまごの黄色／M PLUS Rounded 1c
-   LAYOUT: 1列。上に「新しい買い物」、未完了カード、下に履歴 */
-:root{color-scheme:light dark;--bg:#ffffff;--card:#fff6ef;--ink:#2a2420;--sub:#7a6e66;--red:#ff5a3c;--green:#2f9e5e;--yel:#ffc53d;--line:#f0e2d6}
-@media (prefers-color-scheme:dark){:root{--bg:#18191c;--card:#25272b;--ink:#f3efe9;--sub:#b0a89f;--green:#4cc27d;--line:#34363b}}
+/* デザイン：黒基調（ライトモードでは明るい版）、緑のアクセント、線のアイコン。12/30の見本に合わせる */
+:root{color-scheme:light dark;--bg:#f5f6f7;--card:#ffffff;--card2:#f0f1f3;--ink:#16181b;--sub:#6b7078;--line:#e1e3e7;--acc:#10a874;--acc-ink:#ffffff;--red:#e5483a;--chip:#eceef1}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0e10;--card:#16171a;--card2:#1d1f23;--ink:#f3f4f6;--sub:#8b8f97;--line:#2a2c31;--acc:#22c58b;--acc-ink:#06140e;--red:#ff5b4d;--chip:#24262b}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-.wrap{max-width:560px;margin:0 auto;padding:max(env(safe-area-inset-top),14px) 16px calc(env(safe-area-inset-bottom) + 40px)}
-header{display:flex;align-items:center;gap:12px;padding:8px 0 14px}
-header svg{width:64px;height:64px;flex:none}
-h1{font-size:28px;line-height:1.1;margin:0;font-weight:800}
-.st{font-size:13px;color:var(--sub);margin-top:2px}
-button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:700}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-.new{width:100%;min-height:56px;background:var(--red);color:#fff;font-size:18px;box-shadow:0 4px 0 #d8401f}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+svg.i{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.wrap{max-width:560px;margin:0 auto;padding:max(env(safe-area-inset-top),14px) 18px calc(env(safe-area-inset-bottom) + 40px)}
+header{display:flex;align-items:center;gap:12px;padding:14px 0 18px}
+header svg.i{width:38px;height:38px;color:var(--sub);stroke-width:1.8}
+h1{font-size:30px;line-height:1.15;margin:0;font-weight:800;letter-spacing:.01em}
+.st{font-size:13px;color:var(--sub);margin-top:4px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.new{width:100%;min-height:62px;background:var(--card);color:var(--ink);font-size:19px;border:1.5px solid var(--acc);border-radius:18px;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 8%,transparent)}
+.new svg.i{color:var(--acc);width:24px;height:24px;stroke-width:2.4}
+.new:active{background:var(--card2)}
 .new:disabled{opacity:.4;box-shadow:none}
-.new:active{transform:translateY(2px);box-shadow:0 2px 0 #d8401f}
-h2{font-size:17px;margin:28px 0 10px;color:var(--sub)}
+h2{display:flex;align-items:center;gap:10px;font-size:19px;margin:30px 0 12px;color:var(--ink);font-weight:800}
+.live{width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent)}
+.chip{display:inline-flex;align-items:center;background:var(--chip);color:var(--sub);border-radius:8px;font-size:13px;font-weight:700;padding:1px 9px;line-height:1.6}
+.chip:empty{display:none}
 .list{display:grid;gap:12px}
-.card{background:var(--card);border-radius:20px;padding:16px 16px 14px;border:2px solid var(--line);text-align:left;width:100%;color:inherit;font-weight:400;display:block}
-.card .t{font-size:20px;font-weight:800;line-height:1.25}
-.card .s{font-size:13px;color:var(--sub)}
-.card .pv{margin-top:8px;color:var(--ink);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.badge{display:inline-block;background:var(--yel);color:#3a2a00;border-radius:99px;font-size:12px;font-weight:800;padding:1px 9px;margin-left:6px;vertical-align:3px}
-.empty{text-align:center;color:var(--sub);padding:22px 10px;border:2px dashed var(--line);border-radius:20px}
-.hist .card{background:transparent;opacity:.85}
-.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.ghost{background:transparent;border:2px solid var(--line);color:var(--ink);min-height:40px;font-size:14px}
+.card{background:var(--card);border-radius:18px;padding:16px;border:1.5px solid var(--line);text-align:left;width:100%;color:inherit;font-weight:400;display:block}
+button.card:active{background:var(--card2)}
+.card .t{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:20px;font-weight:800;line-height:1.3}
+.card .t svg{width:22px;height:22px;flex:none}
+.card .s{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--sub);margin-top:6px}
+.card .s .ok{color:var(--acc);font-weight:700}
+.card .pv{margin-top:10px;color:var(--ink);opacity:.85;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{text-align:center;color:var(--sub);padding:26px 14px;border:1.5px dashed var(--line);border-radius:18px;background:color-mix(in srgb,var(--card) 50%,transparent)}
+.empty svg.i{width:40px;height:40px;stroke-width:1.6;display:block;margin:0 auto 10px}
+.empty b{display:block;color:var(--sub);font-size:16px}
+.empty span{font-size:14px}
+.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink);min-height:42px;font-size:14px;border-radius:99px;padding:0 16px}
+.ghost svg.i{color:var(--sub)}
+.card .row{gap:6px;flex-wrap:nowrap}
+.card .row .ghost{flex:0 1 auto;white-space:nowrap;font-size:13px;padding:0 10px;gap:4px;min-height:40px}
+.card .row .ghost svg.i{width:1.05em;height:1.05em}
+.card .row:has(.warn){flex-wrap:wrap}
 .warn{background:var(--red);color:#fff;border-color:var(--red)}
+.warn svg.i{color:#fff}
 .sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;display:none;z-index:5}
 .sheet.on{display:block}
 .sheet .wrap{padding-bottom:calc(env(safe-area-inset-bottom) + 120px)}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 10px}
-.items{list-style:none;padding:0;margin:8px 0 0}
-#view h1{font-size:22px}
-.grp{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 14px 2px;margin-top:14px}
-.items{margin:0}
-.items li{border-bottom:2px dotted var(--line)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 14px}
+#view h1{font-size:24px}
+.items{list-style:none;padding:0;margin:0}
+.grp{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px 16px 2px;margin-top:14px}
+.items li{border-bottom:1px solid var(--line)}
 .items li:last-child{border-bottom:0}
-.it{display:block;width:100%;min-height:44px;background:none;color:var(--ink);text-align:left;font-size:16px;font-weight:700;line-height:1.55;padding:10px 4px 10px 18px;border-radius:0;overflow-wrap:anywhere}
-.sec{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--sub);margin:0 0 2px}
+.it{display:flex;width:100%;min-height:46px;background:none;color:var(--ink);text-align:left;justify-content:flex-start;font-size:16px;font-weight:700;line-height:1.55;padding:10px 4px 10px 20px;border-radius:0;overflow-wrap:anywhere}
+.sec{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--sub);margin:0 0 2px}
 .sec::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dot)}
-.sec b{color:var(--ink)}
-.cat-veg{--dot:var(--green)}.cat-meat{--dot:var(--red)}.cat-fish{--dot:#3d8bd9}.cat-other{--dot:#a99f96}
-.pick{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 12px 18px}
-.pick button{min-height:40px;font-size:14px;padding:0 12px;background:transparent;border:2px solid var(--line);color:var(--ink)}
-.pick button.cur{background:var(--yel);border-color:var(--yel);color:#3a2a00}
-.hint2{font-size:13px;color:var(--sub);margin-top:4px}
-.done{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 30%)}
-.done button{display:block;width:100%;max-width:528px;margin:0 auto;min-height:60px;font-size:19px;background:var(--green);color:#fff;box-shadow:0 4px 0 #1f7a45}
-label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
-input,textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.sec b{color:var(--ink);font-weight:800}
+.cat-veg{--dot:var(--acc)}.cat-meat{--dot:#ff6b5b}.cat-fish{--dot:#4a9eff}.cat-other{--dot:#8b8f97}
+.pick{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 12px 20px}
+.pick button{min-height:38px;font-size:14px;padding:0 14px;background:transparent;border:1.5px solid var(--line);color:var(--ink);border-radius:99px}
+.pick button.cur{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.hint2{font-size:13px;color:var(--sub);margin-top:6px}
+.done{position:fixed;left:0;right:0;bottom:0;padding:14px 18px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 30%)}
+.done button{display:flex;width:100%;max-width:524px;margin:0 auto;min-height:58px;font-size:18px;background:var(--acc);color:var(--acc-ink);border-radius:18px}
+.done button svg.i{width:22px;height:22px;stroke-width:2.4}
+label{display:block;font-weight:700;font-size:14px;color:var(--sub);margin:16px 0 6px}
+input,textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
 input[type=date]{display:block;min-height:52px;text-align:left;-webkit-appearance:none;appearance:none}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
 textarea{min-height:240px;line-height:1.7;resize:vertical}
-.hint{font-size:13px;color:var(--sub);margin-top:4px}
-.save{background:var(--red);color:#fff}
-.note{font-size:13px;background:var(--yel);color:#3a2a00;border-radius:12px;padding:8px 12px;margin-top:10px;display:none}
+.hint{font-size:13px;color:var(--sub);margin-top:6px}
+.save{background:var(--acc);color:var(--acc-ink);border-radius:99px;padding:0 20px}
+.note{font-size:13px;background:color-mix(in srgb,#ffc53d 18%,var(--card));color:var(--ink);border:1.5px solid #c99a1e;border-radius:12px;padding:8px 12px;margin-top:10px;display:none}
 .note.on{display:block}
-.broken{display:none;font-size:14px;line-height:1.6;background:#ffe3dc;color:#5a1a0c;border:2px solid var(--red);border-radius:14px;padding:12px 14px;margin-top:12px}
+.broken{display:none;font-size:14px;line-height:1.6;background:color-mix(in srgb,var(--red) 12%,var(--card));color:var(--ink);border:1.5px solid var(--red);border-radius:14px;padding:12px 14px;margin-top:12px}
 .broken.on{display:block}
-.broken .ghost{color:#5a1a0c;border-color:#f0b4a6;background:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.bk{margin-top:36px;border-top:2px dotted var(--line);padding-top:6px}
-.bk summary{cursor:pointer;color:var(--sub);font-weight:700;font-size:14px;min-height:44px;display:flex;align-items:center}
+.bk{margin:40px -18px 0;border-top:1px solid var(--line);padding:6px 18px 0}
+.bk summary{list-style:none;cursor:pointer;color:var(--sub);font-weight:700;font-size:15px;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px}
+.bk summary::-webkit-details-marker{display:none}
 .bk p{font-size:13px;color:var(--sub);margin:4px 0 8px}
 .bk textarea{min-height:110px;font-size:13px}
 </style>
 </head><body>
 <div class="wrap">
-<header><svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="58" rx="20" ry="3" fill="#000" opacity=".08"/><path d="M22 22c2-10 6-14 4-18" stroke="#2f9e5e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 6c4-3 8-2 9 1-4 2-7 2-9-1z" fill="#4cc27d"/><circle cx="40" cy="20" r="8" fill="#ff5a3c"/><path d="M38 12l2 3 3-3" stroke="#2f9e5e" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="12" y="22" width="40" height="34" rx="8" fill="#ffc53d"/><rect x="12" y="22" width="40" height="8" rx="4" fill="#f0a91f"/><path d="M24 26v-5a8 8 0 0116 0v5" stroke="#d88a10" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="26" cy="41" r="2" fill="#3a2a00"/><circle cx="38" cy="41" r="2" fill="#3a2a00"/><path d="M29 46q3 3 6 0" stroke="#3a2a00" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="22" cy="45" r="2.5" fill="#ff8a70" opacity=".6"/><circle cx="42" cy="45" r="2.5" fill="#ff8a70" opacity=".6"/></svg><div><h1>買い物リスト</h1><div class="st" id="st"></div></div></header>
-<button class="new" id="new">＋ 新しい買い物</button>
+<header><span id="hicon"></span><h1>買い物リスト</h1></header>
+<button class="new" id="new"><span data-icon="plus"></span>新しい買い物</button>
 <div class="note" id="note">保存できませんでした。プライベートブラウズを使っていないか確認してください。</div>
-<div class="broken" id="broken"><b>保存データを読み込めませんでした。</b>データを守るため、このままでは保存しないようにしています（元のデータは消えていません）。下のボタンで元のデータを表示できるので、コピーしてClaudeに送ってください。<div class="row"><button class="ghost" id="showraw">元のデータを表示</button></div></div>
-<h2>これから行く</h2><div class="list" id="act"></div>
-<h2>おわった買い物</h2><div class="list hist" id="his"></div>
-<details class="bk"><summary>バックアップ</summary>
+<div class="broken" id="broken"><b>保存データを読み込めませんでした。</b>データを守るため、このままでは保存しないようにしています（元のデータは消えていません）。下のボタンで元のデータを表示できるので、コピーしてClaudeに送ってください。<div class="row"><button class="ghost" id="showraw"><span data-icon="eye"></span>元のデータを表示</button></div></div>
+<h2>これから行く<i class="live"></i></h2><div class="list" id="act"></div>
+<h2>おわった買い物<span class="chip" id="hisn"></span></h2><div class="list hist" id="his"></div>
+<details class="bk"><summary><span data-icon="box"></span>バックアップ</summary>
 <p>データはこのiPhoneの中だけに保存されます。機種変更の前などに「コピー」してメモ帳などに貼っておき、新しい端末で「読み込む」に貼り付けると戻せます。</p>
-<div class="row"><button class="ghost" id="cp">データをコピー</button></div>
+<div class="row"><button class="ghost" id="cp"><span data-icon="copy"></span>データをコピー</button></div>
 <label for="rs">読み込む（コピーしたデータを貼り付け）</label><textarea id="rs"></textarea>
-<div class="row"><button class="ghost" id="ld">読み込む</button></div>
+<div class="row"><button class="ghost" id="ld"><span data-icon="load"></span>読み込む</button></div>
 <div class="hint" id="bkmsg"></div>
 </details>
 </div>
 <div class="sheet" id="view"></div><div class="sheet" id="edit"></div>
 <script>{
+const IC={
+  basket:'<path d="M5 10h14l-1.6 8.2a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8L5 10z"/><path d="M3 10h18"/><path d="M9 10l3-6 3 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  cal:'<rect x="3" y="5" width="15" height="14" rx="2.5"/><path d="M3 10h15M7.5 3v4M13.5 3v4"/><path d="M15 15h7l-.8 5h-5.4z" /><path d="M16.8 15l1.7-2.4 1.7 2.4"/>',
+  again:'<path d="M20 11a8 8 0 0 0-14.3-4.5L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.5L20 15.5"/><path d="M20 20v-4.5h-4.5"/>',
+  undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>',
+  back:'<path d="M15 18l-6-6 6-6"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  load:'<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/>',
+  box:'<path d="M4 8l8-4 8 4-8 4-8-4z"/><path d="M4 8v8l8 4 8-4V8"/><path d="M12 12v8"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
+};
+const ic=n=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>';
+// 完了の印（緑の丸にチェック）
+const BADGE='<svg viewBox="0 0 24 24" aria-label="完了"><path d="M12 1.8l2.3 1.7 2.8-.2 1 2.7 2.5 1.3-.4 2.8 1.6 2.3-1.6 2.3.4 2.8-2.5 1.3-1 2.7-2.8-.2L12 22.2l-2.3-1.7-2.8.2-1-2.7-2.5-1.3.4-2.8L2.2 12l1.6-2.3-.4-2.8 2.5-1.3 1-2.7 2.8.2z" fill="var(--acc)"/><path d="M8 12.3l2.7 2.7L16.2 9.5" fill="none" stroke="var(--acc-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const LS='kaimono-state';
 const pad=n=>String(n).padStart(2,'0');
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -158,9 +188,9 @@ function preview(c){return c.items.length?c.items.join('、'):'品目はまだ�
 function render(){
   const act=S.cards.filter(c=>!c.done).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:b.created-a.created);
   const his=S.cards.filter(c=>c.done).sort((a,b)=>b.done-a.done).slice(0,30);
-  $('act').innerHTML=act.length?act.map(c=>'<button class="card" data-open="'+esc(c.id)+'"><div class="t">'+esc(titleOf(c))+'<span class="badge">'+c.items.length+'品</span></div>'+(c.store?'<div class="s">'+esc(c.store)+'</div>':'')+'<div class="pv">'+esc(preview(c))+'</div></button>').join(''):'<div class="empty">予定している買い物はありません。<br>「新しい買い物」から作れます。</div>';
-  $('his').innerHTML=his.length?his.map(c=>'<div class="card"><div class="t" style="font-size:17px">'+esc(titleOf(c))+'</div><div class="s">'+md(c.done)+' に完了'+(c.store?'・'+esc(c.store):'')+'・'+c.items.length+'品</div><div class="pv">'+esc(preview(c))+'</div><div class="row"><button class="ghost" data-again="'+esc(c.id)+'">もう一度使う</button><button class="ghost" data-undo="'+esc(c.id)+'">未完了に戻す</button><button class="ghost" data-del="'+esc(c.id)+'">削除</button></div></div>').join(''):'<div class="empty">完了した買い物はここに残ります。</div>';
-  $('st').textContent=act.length?'これから '+act.length+' 件':'';
+  $('act').innerHTML=act.length?act.map(c=>'<button class="card" data-open="'+esc(c.id)+'"><div class="t">'+esc(titleOf(c))+'<span class="chip">'+c.items.length+'品</span></div>'+(c.store?'<div class="s">'+esc(c.store)+'</div>':'')+'<div class="pv">'+esc(preview(c))+'</div></button>').join(''):'<div class="empty">'+ic('cal')+'<b>予定している買い物はありません。</b><span>「新しい買い物」から作れます。</span></div>';
+  $('his').innerHTML=his.length?his.map(c=>'<div class="card"><div class="t">'+esc(titleOf(c))+BADGE+'</div><div class="s"><span class="ok">'+md(c.done)+' に完了</span>'+(c.store?'・'+esc(c.store):'')+'・<span class="chip">'+c.items.length+'品</span></div><div class="pv">'+esc(preview(c))+'</div><div class="row"><button class="ghost" data-again="'+esc(c.id)+'">'+ic('again')+'もう一度使う</button><button class="ghost" data-undo="'+esc(c.id)+'">'+ic('undo')+'未完了に戻す</button><button class="ghost" data-del="'+esc(c.id)+'">'+ic('trash')+'削除</button></div></div>').join(''):'<div class="empty">'+ic('check')+'<b>完了した買い物はここに残ります。</b></div>';
+  $('hisn').textContent=S.cards.filter(c=>c.done).length||'';
 }
 let picking=-1;
 function openView(id,keep){
@@ -173,14 +203,14 @@ function openView(id,keep){
     body='<div class="hint2">品目をタップすると分類を変えられます</div>'+ORDER.filter(k=>groups[k]).map(k=>'<section class="grp cat-'+k+'"><div class="sec"><b>'+CATS[k]+'</b>'+groups[k].length+'品</div><ul class="items cat-'+k+'">'+groups[k].map(i=>'<li><button class="it" data-pick="'+i+'">'+esc(c.items[i])+'</button>'+(picking===i?'<div class="pick">'+ORDER.map(o=>'<button class="'+(o===k?'cur':'')+'" data-setcat="'+o+'" data-idx="'+i+'">'+CATS[o]+'</button>').join('')+'</div>':'')+'</li>').join('')+'</ul></section>').join('');
   }else body='<div class="empty" style="margin-top:16px">品目がありません。「編集」から追加できます。</div>';
   v.dataset.card=c.id;
-  v.innerHTML='<div class="wrap"><div class="top"><button class="ghost" data-close>← 戻る</button><button class="ghost" data-edit="'+esc(c.id)+'">編集</button></div><h1>'+esc(titleOf(c))+'</h1>'+(c.store?'<div class="st">'+esc(c.store)+'</div>':'')+body+'</div><div class="done"><button data-fin="'+esc(c.id)+'">買い物おわり</button></div>';
+  v.innerHTML='<div class="wrap"><div class="top"><button class="ghost" data-close>'+ic('back')+'戻る</button><button class="ghost" data-edit="'+esc(c.id)+'">'+ic('edit')+'編集</button></div><h1>'+esc(titleOf(c))+'</h1>'+(c.store?'<div class="st">'+esc(c.store)+'</div>':'')+body+'</div><div class="done"><button data-fin="'+esc(c.id)+'">'+ic('check')+'買い物おわり</button></div>';
   v.classList.add('on');v.scrollTop=keep?top:0;
 }
 function openEdit(id,copyFrom){
   const c=id?S.cards.find(x=>x.id===id):null;
   const base=c||copyFrom;
   const e=$('edit');
-  e.innerHTML='<form class="wrap" id="f"><div class="top"><button type="button" class="ghost" data-close>キャンセル</button><button type="submit" class="save">保存</button></div><h1>'+(c?'買い物を編集':'新しい買い物')+'</h1><label for="fd">日付</label><input id="fd" type="date" value="'+esc(c?c.date:ymd(Date.now()))+'"><label for="fs">お店（なくてもOK）</label><input id="fs" placeholder="例：スーパー、ドラッグストア" value="'+esc(base?base.store||'':'')+'"><label for="fi">買うもの</label><textarea id="fi" placeholder="1行に1つずつ書きます&#10;牛乳&#10;たまご&#10;キャベツ">'+esc(base?base.items.join('\n'):'')+'</textarea><div class="hint">1行に1品。空の行は無視されます。</div>'+(c?'<div class="row" style="margin-top:28px"><button type="button" class="ghost" data-del="'+esc(c.id)+'">この買い物を削除</button></div>':'')+'</form>';
+  e.innerHTML='<form class="wrap" id="f"><div class="top"><button type="button" class="ghost" data-close>キャンセル</button><button type="submit" class="save">'+ic('check')+'保存</button></div><h1>'+(c?'買い物を編集':'新しい買い物')+'</h1><label for="fd">日付</label><input id="fd" type="date" value="'+esc(c?c.date:ymd(Date.now()))+'"><label for="fs">お店（なくてもOK）</label><input id="fs" placeholder="例：スーパー、ドラッグストア" value="'+esc(base?base.store||'':'')+'"><label for="fi">買うもの</label><textarea id="fi" placeholder="1行に1つずつ書きます&#10;牛乳&#10;たまご&#10;キャベツ">'+esc(base?base.items.join('\n'):'')+'</textarea><div class="hint">1行に1品。空の行は無視されます。</div>'+(c?'<div class="row" style="margin-top:28px"><button type="button" class="ghost" data-del="'+esc(c.id)+'">'+ic('trash')+'この買い物を削除</button></div>':'')+'</form>';
   e.classList.add('on');e.scrollTop=0;
   $('f').onsubmit=ev=>{
     ev.preventDefault();
@@ -196,8 +226,8 @@ function openEdit(id,copyFrom){
   if(!c)setTimeout(()=>$('fi').focus(),50);
 }
 let armed=null,pending=null;
-function disarm(){if(armed){armed.classList.remove('warn');armed.textContent=armed.dataset.label;armed=null}}
-function resetLoad(){pending=null;$('ld').classList.remove('warn');$('ld').textContent='読み込む'}
+function disarm(){if(armed){armed.classList.remove('warn');armed.innerHTML=armed.dataset.label;armed=null}}
+function resetLoad(){pending=null;$('ld').classList.remove('warn');$('ld').innerHTML=ic('load')+'読み込む'}
 $('rs').addEventListener('input',()=>{if(pending!==null){resetLoad();$('bkmsg').textContent=''}});
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
@@ -210,7 +240,7 @@ document.addEventListener('click',ev=>{
     const v=$('rs').value;let n=null;
     try{n=clean(JSON.parse(v))}catch(e){}
     if(!n){resetLoad();$('bkmsg').textContent='読み込めませんでした。コピーしたデータをそのまま貼り付けてください。';return}
-    if(pending!==v){pending=v;b.classList.add('warn');b.textContent='置き換えて読み込む';$('bkmsg').textContent='今のカード'+S.cards.length+'件が、バックアップの'+n.cards.length+'件に置き換わります。よければもう一度押してください。';return}
+    if(pending!==v){pending=v;b.classList.add('warn');b.innerHTML=ic('load')+'置き換えて読み込む';$('bkmsg').textContent='今のカード'+S.cards.length+'件が、バックアップの'+n.cards.length+'件に置き換わります。よければもう一度押してください。';return}
     // バックアップを読み込むのは本人の判断なので、読めなかった状態を解除して保存する（元データは別名で残してある）
     broken=null;$('broken').classList.remove('on');$('new').disabled=false;S=n;save();$('rs').value='';resetLoad();$('bkmsg').textContent='読み込みました（'+n.cards.length+'件）。';return}
   if(d.open)return openView(d.open);
@@ -222,7 +252,7 @@ document.addEventListener('click',ev=>{
   if(d.again){const c=S.cards.find(x=>x.id===d.again);if(c)openEdit(null,c);return}
   if(d.undo){const c=S.cards.find(x=>x.id===d.undo);if(c){c.done=null;save()}return}
   if(d.del){
-    if(armed!==b){armed=b;b.dataset.label=b.textContent;b.classList.add('warn');b.textContent='もう一度押すと削除';return}
+    if(armed!==b){armed=b;b.dataset.label=b.innerHTML;b.classList.add('warn');b.innerHTML=ic('trash')+'もう一度押すと削除';return}
     S.cards=S.cards.filter(x=>x.id!==d.del);armed=null;
     document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));save();
   }
@@ -241,6 +271,7 @@ function load(){
   $('broken').classList.add('on');
   $('new').disabled=true;
 }
+document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=ic(el.dataset.icon));$('hicon').outerHTML=ic('basket');
 load();
 render();
 // オフライン対応（電波がなくても開けるようにする）
